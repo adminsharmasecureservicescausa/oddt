@@ -3,33 +3,31 @@
 from sklearn.ensemble import RandomForestRegressor as randomforest
 from sklearn.svm import SVR
 from sklearn.linear_model import LinearRegression as mlr
-from sklearn.base import RegressorMixin
+from sklearn.base import BaseEstimator, RegressorMixin
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.feature_selection import VarianceThreshold
 from sklearn.neural_network import MLPRegressor
 from sklearn.cross_decomposition import PLSRegression as pls
 
+__all__ = ["randomforest", "svm", "pls", "neuralnetwork", "mlr"]
 
-__all__ = ['randomforest', 'svm', 'pls', 'neuralnetwork', 'mlr']
 
-
-class OddtRegressor(RegressorMixin):
+class OddtRegressor(RegressorMixin, BaseEstimator):
     _model = None
 
     def __init__(self, *args, **kwargs):
-        """ Assemble Neural network or SVM using sklearn pipeline """
+        """Assemble Neural network or SVM using sklearn pipeline"""
         # Cherrypick arguments for model. Exclude 'steps', which is pipeline argument
-        local_kwargs = {key: kwargs.pop(key) for key in list(kwargs.keys())
-                        if key != 'steps' and '__' not in key}
+        local_kwargs = {key: kwargs.pop(key) for key in list(kwargs.keys()) if key != "steps" and "__" not in key}
 
         if self._model is None:
-            raise ValueError('Model not specified!')
+            raise ValueError("Model not specified!")
         model = self._model(*args, **local_kwargs)
 
-        self.pipeline = Pipeline([('empty_dims_remover', VarianceThreshold()),
-                                  ('scaler', StandardScaler()),
-                                  ('model', model)]).set_params(**kwargs)
+        self.pipeline = Pipeline(
+            [("empty_dims_remover", VarianceThreshold()), ("scaler", StandardScaler()), ("model", model)]
+        ).set_params(**kwargs)
 
     def get_params(self, deep=True):
         return self.pipeline.get_params(deep=deep)
@@ -52,7 +50,10 @@ class neuralnetwork(OddtRegressor):
     _model = MLPRegressor
 
     def __init__(self, *args, **kwargs):
-        super(neuralnetwork, self).__init__(*args, **kwargs)
+        if args:
+            super(neuralnetwork, self).__init__(*args[1:], hidden_layer_sizes=args[0], **kwargs)
+        else:
+            super(neuralnetwork, self).__init__(**kwargs)
 
 
 class svm(OddtRegressor):
